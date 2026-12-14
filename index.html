@@ -1034,7 +1034,13 @@ html{overflow-x:hidden}
 .pickret{text-align:right}
 .pickret .k{display:block;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
 .pickret b{font-weight:500;font-size:14px}
-.pickrow .btn{padding:7px 12px;font-size:13px}
+/* translucent charcoal rather than the brand purple. --ink/--surface
+   rather than a literal, so the dark theme inverts instead of
+   sinking a near-black button into a near-black ground. */
+.pickrow .btn{padding:7px 12px;font-size:13px;
+  background:color-mix(in srgb,var(--ink) 88%,transparent);
+  color:var(--surface)}
+.pickrow .btn:hover:not([disabled]){background:var(--ink)}
 .pickrow .btn[disabled]{opacity:.4;cursor:not-allowed}
 .pickpanel .note{margin-top:10px}
 
@@ -1173,8 +1179,13 @@ html{overflow-x:hidden}
 .pickrets .pr i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.06em;
   text-transform:uppercase;color:var(--ink3);margin-bottom:1px;white-space:nowrap}
 .pickrets .pr b{font-weight:500;font-size:13px;white-space:nowrap}
-.pickrets .pr.on{background:var(--tint);box-shadow:inset 0 0 0 1px var(--tint2)}
-.pickrets .pr.on i{color:var(--acc-ink)}
+/* the selected column is marked in neutral grey, not the brand
+   purple: the colour was competing with the figures themselves.
+   Mixed over transparent so it stays visible on :hover, which a
+   flat var(--sunk) would match exactly and vanish into. */
+.pickrets .pr.on{background:color-mix(in srgb,var(--ink) 7%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+.pickrets .pr.on i{color:var(--ink2)}
 .pickrets .pr.vs{border-left:1px solid var(--line);margin-left:4px;padding-left:9px;min-width:72px}
 
 @media (max-width:1060px){
@@ -1298,7 +1309,12 @@ html{overflow-x:hidden}
 .pickcols .pr{padding-top:0;padding-bottom:0}
 .pickcols .pr i{display:block;font-size:10px;color:var(--ink2);margin:0}
 .pickcols .pr.on{background:transparent;box-shadow:none}
-.pickcols .pr.on i{color:var(--acc-ink);font-weight:600}
+/* selected column header: the neighbouring headers are --ink2, so
+   the active one darkens to --ink rather than taking the brand
+   purple. Colour alone carries it - no weight change, so the header
+   row keeps one baseline and the column does not jump width as the
+   selection moves across it. */
+.pickcols .pr.on i{color:var(--ink)}
 .picklist .pickrow:not(.pickcols) .pr i{display:none}
 .picklist .pickrow:not(.pickcols) .pr b{font-size:13.5px}
 @media (max-width:1060px){
@@ -4122,7 +4138,7 @@ pickerHTML=function(){
       <div class="stybadges">${styleTags(f,2)}</div></div>
      <div class="pickrets"><span class="pr aum${PICK.sort==="aum"?" on":""}"><i>AUM (₹)</i><b class="num">${f.aum!=null?esc(fmtCr(f.aum)):'<span class="na">—</span>'}</b></span>${PICK_PERIODS.map(i=>{
        const v=ret(f,i),on=si===i;
-       return `<span class="pr${on?" on":""}"><i>${esc(PER[i]==="Since inc."?"S.Inc":PER[i])}</i><b class="num">${v==null?'<span class="na">—</span>':pctT(v)}${implausible(f,i)?'<span class="flagq" title="As filed, but implausible for the product">?</span>':""}</b></span>`}).join("")}
+       return `<span class="pr${on?" on":""}"><i>${esc(PER[i]==="Since inc."?"S.Inc":PER[i])}</i><b class="num">${v==null?'<span class="na">—</span>':pctP(v)}${implausible(f,i)?'<span class="flagq" title="As filed, but implausible for the product">?</span>':""}</b></span>`}).join("")}
       <span class="pr vs"><i>vs index 3Y</i><b class="num">${alpha(f,5)==null?'<span class="na">—</span>':`<span style="color:var(--${alpha(f,5)>=0?"up":"down"})">${alpha(f,5)>=0?"▲":"▼"} ${Math.abs(alpha(f,5)).toFixed(1)}</span>`}</b></span>
      </div>
      <button class="btn" type="button" data-pickadd="${f.s}" ${full?"disabled":""}>Add</button>
@@ -4130,6 +4146,11 @@ pickerHTML=function(){
    <p class="note">${L.length>40?`Showing the top 40 of ${L.length.toLocaleString("en-IN")}. Narrow with the filters or search by name. `:""}Style filters use our strategy tags, then the manager's own category wording, then the asset class as filed with SEBI — schemes that publish none of these are reachable by product, search or sort rather than by style.</p>
   </div>`;
 };
+
+/* The picker shows a row of figures to be read against each other,
+   where a leading '+' is noise. A negative still shows its sign.
+   pctT keeps the '+' everywhere else it is used. */
+const pctP=v=>v==null?"—":v.toFixed(1)+"%";
 
 /* a selection saved before the rule existed keeps working, with a way to tidy it */
 mixNote=function(fs){
@@ -5477,6 +5498,123 @@ renderInvestor=function(x){
   return r;
 };
 
+/* ─── v5.4 — the compare tray waits for the fund list ───
+
+   v4.x gated the tray on the route: explore, or a strategy page. That reads as
+   correct until you notice #v-explore is a single view with the hero stacked
+   above the screener, and that `current` starts life as "explore" — so the
+   landing page, hash or no hash, passes the route test. A compare selection
+   kept in storage from an earlier visit then floated a bar across the headline
+   with no fund on screen to act on, which is what a reader lands to.
+
+   So the route is necessary and not sufficient. On explore the tray also waits
+   for the list: it appears once the screener's top edge rises into the
+   viewport and stays for anything below it, including the footer. Scrolling
+   back up to the hero puts it away again. A strategy page has no such split —
+   the whole page is one fund and the compare control is on it — so it keeps
+   the plain route test.
+
+   Read live from the layout rather than tracked in a flag, because go() calls
+   renderTray() before it scrolls to the top: a cached answer would be the
+   previous page's. */
+
+/* the screener may be hidden or absent — then the route test alone decides */
+function trayAtList(){
+  const sec=$("#screenerSec");
+  if(!sec||sec.offsetParent===null)return true;
+  /* a tenth of a viewport of the list showing is enough to mean "arrived" */
+  return sec.getBoundingClientRect().top < innerHeight*0.9;
+}
+
+function renderTray(){
+  const fs=cmp.map(s=>DATA.find(f=>f.s===s)).filter(Boolean);
+  $("#slots").innerHTML=fs.map(f=>`<span class="slot"><span>${esc(deCaps(f.n))}</span><button type="button" data-uncmp="${f.s}" aria-label="Remove ${esc(f.n)}">×</button></span>`).join("");
+  $("#goCmp").textContent=`Compare ${fs.length}`;
+  const onFund=current.startsWith("fund-");
+  const trayHere=onFund||(current==="explore"&&trayAtList());
+  $("#tray").classList.toggle("on",fs.length>0&&trayHere);
+}
+
+/* one redraw per crossing, not per scroll event */
+var TRAY_WAS=null;
+function syncTray(){
+  const v=current==="explore"&&trayAtList();
+  if(v===TRAY_WAS)return;
+  TRAY_WAS=v;renderTray();
+}
+addEventListener("scroll",syncTray,{passive:true});
+addEventListener("resize",syncTray,{passive:true});
+
+/* ─── v5.5 — a filed return series belongs to one manager ───
+
+   funds.json is merged outside this repo, and the merge joins on scheme name
+   and AUM, neither of which is unique. Two unrelated managers then end up
+   carrying one manager's nine filed periods, and the figures read as ordinary
+   performance: nothing about the row says it was taken from somebody else.
+
+   The data has been corrected once, by hand. This is the standing guard, so a
+   rebuild of funds.json cannot put it back silently. It runs at load, before
+   anything is screened, ranked or scored.
+
+   SEBI's monthly report is the authority: a row marked src "sebi" owns what it
+   reports, and a row at a different house holding the same series gives it up.
+   Where no SEBI row is in the group nobody can claim it and it is withheld
+   from all of them -- a figure published against the wrong manager is worse
+   than no figure, and the column already renders an em dash.
+
+   Withheld, not rewritten: the row keeps its identity and records retPulled,
+   so a reviewer reading the data can see what was taken and where it went.
+   Nothing renders retPulled yet -- the scheme's periods simply show an em
+   dash, the same as any scheme that files nothing. Surfacing the reason on
+   the strategy page is worth doing and has not been done. */
+
+var SERIES_STOP=/\b(asset|management|company|managers?|portfolio|private|pvt|limited|ltd|llp|india|investment|advisors?|capital|amc|services|financial|wealth|fund|partners|securities|solutions|mutual)\b/g;
+
+/* the first distinctive word of a house name, so "ICICI Prudential AMC Ltd."
+   and "ICICI PRUDENTIAL ASSET MANAGEMENT COMPANY LTD." count as one house */
+function houseTok(p){
+  const w=String(p||"").toLowerCase().replace(/[^a-z ]/g," ")
+    .replace(SERIES_STOP," ").trim().split(/\s+/);
+  return w[0]||"";
+}
+
+function guardSeries(rows){
+  const by=new Map();
+  for(const f of rows){
+    if(!f||!f.r)continue;
+    let n=0;for(const v of f.r)if(v!=null)n++;
+    /* under three filed periods an identical run can be coincidence */
+    if(n<3)continue;
+    const k=f.r.join(",");
+    if(!by.has(k))by.set(k,[]);
+    by.get(k).push(f);
+  }
+  const pulled=[];
+  for(const group of by.values()){
+    if(group.length<2)continue;
+    const toks=new Set();
+    for(const f of group){if(String(f.p||"").trim())toks.add(houseTok(f.p))}
+    if(toks.size<2)continue;                       // one house, listed twice
+    const sebi=group.filter(f=>f.src==="sebi");
+    const w=sebi.length===1?sebi[0]:null;          // two claimants trust neither
+    const wt=w?houseTok(w.p):null;
+    for(const f of group){
+      if(w&&houseTok(f.p)===wt)continue;           // the owner, and its own aliases
+      /* the aum came through the same join when it matches to rounding */
+      if(w&&f.aum!=null&&w.aum!=null&&Math.abs(f.aum-w.aum)<0.02)delete f.aum;
+      delete f.r;delete f.br;delete f.per;delete f.retSrc;
+      f.retPulled=w?("series belongs to "+w.s):"owner undeterminable";
+      pulled.push(f.s);
+    }
+  }
+  if(pulled.length&&window.console&&console.warn){
+    console.warn("[altmarket] withheld "+pulled.length+
+      " return series carried by more than one house: "+pulled.join(", ")+
+      " — fix the merge that produced funds.json.");
+  }
+  return rows;
+}
+
 $("#examples").insertAdjacentHTML("beforeend",EX.map(x=>`<button type="button" data-ex="${esc(x)}">${esc(x)}</button>`).join(""));
 $("#shortCt").textContent=short.size;
 $("#findings").innerHTML=FIND.map(f=>`<article class="finding"><small>${f[0]}</small><h4>${f[1]}</h4><p>${f[2]}</p><div class="how"><b>In AltMarket:</b> ${f[3]}</div></article>`).join("");
@@ -5484,7 +5622,7 @@ buildMenus();
 $("#homeArts").innerHTML=window.AV_ARTICLES.slice(0,3).map(artCard).join("");
 
 fetch("funds.json").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(j=>{
-  DATA=j.funds;HOUSES=j.houses||{};/* keep the provenance the payload carries; v5.2 dates Market pulse from it */window.__FUNDS_META={asOf:j.asOf,sebiAsOf:j.sebiAsOf,sheetAsOf:j.sheetAsOf,source:j.source};cmp=cmp.filter(s=>DATA.some(f=>f.s===s));
+  DATA=guardSeries(j.funds);HOUSES=j.houses||{};/* keep the provenance the payload carries; v5.2 dates Market pulse from it */window.__FUNDS_META={asOf:j.asOf,sebiAsOf:j.sebiAsOf,sheetAsOf:j.sheetAsOf,source:j.source};cmp=cmp.filter(s=>DATA.some(f=>f.s===s));
   buildFilters();buildMgr();$("#heroStats").innerHTML=statsHTML();$("#annCount").textContent=DATA.length.toLocaleString("en-IN")+" funds";{const b=$("#exploreBtn");if(b)b.textContent="Explore "+DATA.length.toLocaleString("en-IN")+" funds";const cs=$("#chatSub");if(cs)cs.textContent="Searches "+DATA.length.toLocaleString("en-IN")+" schemes · books a callback"}
   renderHero();renderTicker();renderGoals();renderPulse();apply();renderTray();countUp(document.body);
   const h=(location.hash||"").slice(1);if(h&&h!=="explore")go(h);else observePlay();

@@ -226,7 +226,7 @@ pickerHTML=function(){
       <div class="stybadges">${styleTags(f,2)}</div></div>
      <div class="pickrets"><span class="pr aum${PICK.sort==="aum"?" on":""}"><i>AUM (₹)</i><b class="num">${f.aum!=null?esc(fmtCr(f.aum)):'<span class="na">—</span>'}</b></span>${PICK_PERIODS.map(i=>{
        const v=ret(f,i),on=si===i;
-       return `<span class="pr${on?" on":""}"><i>${esc(PER[i]==="Since inc."?"S.Inc":PER[i])}</i><b class="num">${v==null?'<span class="na">—</span>':pctT(v)}${implausible(f,i)?'<span class="flagq" title="As filed, but implausible for the product">?</span>':""}</b></span>`}).join("")}
+       return `<span class="pr${on?" on":""}"><i>${esc(PER[i]==="Since inc."?"S.Inc":PER[i])}</i><b class="num">${v==null?'<span class="na">—</span>':pctP(v)}${implausible(f,i)?'<span class="flagq" title="As filed, but implausible for the product">?</span>':""}</b></span>`}).join("")}
       <span class="pr vs"><i>vs index 3Y</i><b class="num">${alpha(f,5)==null?'<span class="na">—</span>':`<span style="color:var(--${alpha(f,5)>=0?"up":"down"})">${alpha(f,5)>=0?"▲":"▼"} ${Math.abs(alpha(f,5)).toFixed(1)}</span>`}</b></span>
      </div>
      <button class="btn" type="button" data-pickadd="${f.s}" ${full?"disabled":""}>Add</button>
@@ -234,6 +234,11 @@ pickerHTML=function(){
    <p class="note">${L.length>40?`Showing the top 40 of ${L.length.toLocaleString("en-IN")}. Narrow with the filters or search by name. `:""}Style filters use our strategy tags, then the manager's own category wording, then the asset class as filed with SEBI — schemes that publish none of these are reachable by product, search or sort rather than by style.</p>
   </div>`;
 };
+
+/* The picker shows a row of figures to be read against each other,
+   where a leading '+' is noise. A negative still shows its sign.
+   pctT keeps the '+' everywhere else it is used. */
+const pctP=v=>v==null?"—":v.toFixed(1)+"%";
 
 /* a selection saved before the rule existed keeps working, with a way to tidy it */
 mixNote=function(fs){

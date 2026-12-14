@@ -771,7 +771,13 @@ html{overflow-x:hidden}
 .pickret{text-align:right}
 .pickret .k{display:block;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
 .pickret b{font-weight:500;font-size:14px}
-.pickrow .btn{padding:7px 12px;font-size:13px}
+/* translucent charcoal rather than the brand purple. --ink/--surface
+   rather than a literal, so the dark theme inverts instead of
+   sinking a near-black button into a near-black ground. */
+.pickrow .btn{padding:7px 12px;font-size:13px;
+  background:color-mix(in srgb,var(--ink) 88%,transparent);
+  color:var(--surface)}
+.pickrow .btn:hover:not([disabled]){background:var(--ink)}
 .pickrow .btn[disabled]{opacity:.4;cursor:not-allowed}
 .pickpanel .note{margin-top:10px}
 
@@ -910,8 +916,13 @@ html{overflow-x:hidden}
 .pickrets .pr i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.06em;
   text-transform:uppercase;color:var(--ink3);margin-bottom:1px;white-space:nowrap}
 .pickrets .pr b{font-weight:500;font-size:13px;white-space:nowrap}
-.pickrets .pr.on{background:var(--tint);box-shadow:inset 0 0 0 1px var(--tint2)}
-.pickrets .pr.on i{color:var(--acc-ink)}
+/* the selected column is marked in neutral grey, not the brand
+   purple: the colour was competing with the figures themselves.
+   Mixed over transparent so it stays visible on :hover, which a
+   flat var(--sunk) would match exactly and vanish into. */
+.pickrets .pr.on{background:color-mix(in srgb,var(--ink) 7%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+.pickrets .pr.on i{color:var(--ink2)}
 .pickrets .pr.vs{border-left:1px solid var(--line);margin-left:4px;padding-left:9px;min-width:72px}
 
 @media (max-width:1060px){
@@ -1035,7 +1046,12 @@ html{overflow-x:hidden}
 .pickcols .pr{padding-top:0;padding-bottom:0}
 .pickcols .pr i{display:block;font-size:10px;color:var(--ink2);margin:0}
 .pickcols .pr.on{background:transparent;box-shadow:none}
-.pickcols .pr.on i{color:var(--acc-ink);font-weight:600}
+/* selected column header: the neighbouring headers are --ink2, so
+   the active one darkens to --ink rather than taking the brand
+   purple. Colour alone carries it - no weight change, so the header
+   row keeps one baseline and the column does not jump width as the
+   selection moves across it. */
+.pickcols .pr.on i{color:var(--ink)}
 .picklist .pickrow:not(.pickcols) .pr i{display:none}
 .picklist .pickrow:not(.pickcols) .pr b{font-size:13.5px}
 @media (max-width:1060px){

@@ -690,7 +690,7 @@ buildMenus();
 $("#homeArts").innerHTML=window.AV_ARTICLES.slice(0,3).map(artCard).join("");
 
 fetch("funds.json").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(j=>{
-  DATA=j.funds;HOUSES=j.houses||{};/* keep the provenance the payload carries; v5.2 dates Market pulse from it */window.__FUNDS_META={asOf:j.asOf,sebiAsOf:j.sebiAsOf,sheetAsOf:j.sheetAsOf,source:j.source};cmp=cmp.filter(s=>DATA.some(f=>f.s===s));
+  DATA=guardSeries(j.funds);HOUSES=j.houses||{};/* keep the provenance the payload carries; v5.2 dates Market pulse from it */window.__FUNDS_META={asOf:j.asOf,sebiAsOf:j.sebiAsOf,sheetAsOf:j.sheetAsOf,source:j.source};cmp=cmp.filter(s=>DATA.some(f=>f.s===s));
   buildFilters();buildMgr();$("#heroStats").innerHTML=statsHTML();$("#annCount").textContent=DATA.length.toLocaleString("en-IN")+" funds";{const b=$("#exploreBtn");if(b)b.textContent="Explore "+DATA.length.toLocaleString("en-IN")+" funds";const cs=$("#chatSub");if(cs)cs.textContent="Searches "+DATA.length.toLocaleString("en-IN")+" schemes · books a callback"}
   renderHero();renderTicker();renderGoals();renderPulse();apply();renderTray();countUp(document.body);
   const h=(location.hash||"").slice(1);if(h&&h!=="explore")go(h);else observePlay();
